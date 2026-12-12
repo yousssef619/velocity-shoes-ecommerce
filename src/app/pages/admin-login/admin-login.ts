@@ -8,6 +8,9 @@ import { AdminAuthService, DemoAccounts, DemoAccount } from '../../services/admi
   selector: 'app-admin-login',
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './admin-login.html',
+  styles: [
+    ':host { display: block; width: 100%; } .login-card { width: 100%; max-width: 28rem; }',
+  ],
 })
 export class AdminLoginComponent implements OnInit {
   private readonly auth = inject(AdminAuthService);
