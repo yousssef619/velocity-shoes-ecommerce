@@ -1,6 +1,8 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { CartService } from '../../services/cart.service';
 
 @Component({
@@ -12,6 +14,7 @@ import { CartService } from '../../services/cart.service';
 export class CheckoutComponent {
   protected readonly cartService = inject(CartService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
 
   // Checkout Stepper State
   protected readonly activeStep = signal<'shipping' | 'payment' | 'review'>('shipping');
@@ -28,10 +31,9 @@ export class CheckoutComponent {
 
   // Payment State
   protected readonly selectedPayment = signal<'credit' | 'Cash'>('credit');
-  protected readonly cardNumber = signal<string>('');
-  protected readonly cardExpiry = signal<string>('');
-  protected readonly cardCvv = signal<string>('');
   protected readonly paymentError = signal<string>('');
+  protected readonly orderError = signal('');
+  protected readonly isSubmitting = signal(false);
 
   // Order Complete Modal
   protected readonly orderPlaced = signal<boolean>(false);
@@ -50,14 +52,7 @@ export class CheckoutComponent {
     );
   });
 
-  protected readonly isPaymentValid = computed(() => {
-    if (this.selectedPayment() !== 'credit') return true;
-    return (
-      this.cardNumber().trim().length >= 16 &&
-      this.cardExpiry().trim().length >= 5 &&
-      this.cardCvv().trim().length >= 3
-    );
-  });
+  protected readonly isPaymentValid = computed(() => true);
 
   // Form input setters
   updateShippingField(field: string, event: Event) {
@@ -86,22 +81,6 @@ export class CheckoutComponent {
         break;
     }
     this.shippingError.set('');
-  }
-
-  updatePaymentField(field: string, event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    switch (field) {
-      case 'cardNumber':
-        this.cardNumber.set(val);
-        break;
-      case 'cardExpiry':
-        this.cardExpiry.set(val);
-        break;
-      case 'cardCvv':
-        this.cardCvv.set(val);
-        break;
-    }
-    this.paymentError.set('');
   }
 
   selectPayment(method: 'credit' | 'Cash') {
@@ -145,25 +124,51 @@ export class CheckoutComponent {
     }
   }
 
-  placeOrder() {
+  async placeOrder() {
     if (!this.isShippingValid() || !this.isPaymentValid()) {
       this.showToast('Please correct errors before placing your order.');
       return;
     }
+    if (!this.cartService.items().length) {
+      this.orderError.set('السلة فاضية؛ أضف منتجًا قبل تأكيد الطلب.');
+      return;
+    }
 
-    // Generate simulated order ID
-    const randomId = 'VEL-' + Math.floor(100000 + Math.random() * 900000);
-    this.generatedOrderId.set(randomId);
-
-    // Show success dialog
-    this.orderPlaced.set(true);
+    this.orderError.set('');
+    this.isSubmitting.set(true);
+    try {
+      const result = await firstValueFrom(this.http.post<{ orderReference: string }>('/api/orders', {
+        shipping: {
+          firstName: this.firstName(),
+          lastName: this.lastName(),
+          street: this.street(),
+          city: this.city(),
+          state: this.state(),
+          zip: this.zip(),
+          phone: this.phone(),
+        },
+        paymentMethod: this.selectedPayment() === 'credit' ? 'credit_card' : 'cash_on_delivery',
+        couponCode: this.cartService.appliedCoupon()?.code || null,
+        items: this.cartService.items().map((item) => ({
+          productId: item.product.id,
+          size: item.selectedSize,
+          color: item.selectedColor,
+          quantity: item.quantity,
+        })),
+      }));
+      this.generatedOrderId.set(result.orderReference);
+      this.orderPlaced.set(true);
+    } catch (error: any) {
+      this.orderError.set(error?.error?.message || 'حصلت مشكلة أثناء حفظ الطلب. تأكد من تشغيل API وحاول مرة أخرى.');
+    } finally {
+      this.isSubmitting.set(false);
+    }
   }
 
   completeCheckout() {
-    // Clear cart and route home
     this.cartService.clearCart();
     this.orderPlaced.set(false);
-    this.router.navigate(['/']);
+    this.router.navigate(['/orders']);
   }
 
   private showToast(message: string) {

@@ -88,6 +88,24 @@
           </span>
         }
       </a>
+      <a
+        routerLink="/customers"
+        aria-label="Customers"
+        title="Customers"
+        class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+      >
+        <span class="material-symbols-outlined">groups</span>
+        <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Customers</span>
+      </a>
+      <a
+        routerLink="/orders"
+        aria-label="Orders and payments"
+        title="Orders and payments"
+        class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+      >
+        <span class="material-symbols-outlined">receipt_long</span>
+        <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Orders</span>
+      </a>
       <button class="md:hidden flex items-center justify-center" (click)="toggleMobileMenu()">
         <span class="material-symbols-outlined">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
       </button>

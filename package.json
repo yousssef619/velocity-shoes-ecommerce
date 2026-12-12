@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "dev": "node server/dev.cjs",
     "start": "ng serve",
+    "start:api": "node server/index.cjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
@@ -17,6 +19,9 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
+    "express": "^5.2.1",
+    "msnodesqlv8": "^6.3.0",
+    "mssql": "^12.8.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

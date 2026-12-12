@@ -1,0 +1,58 @@
+.orders-stat-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 5%);
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1.25rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 3%);
+}
+
+.orders-stat-card p:nth-of-type(1) {
+  margin-top: 0.75rem;
+}
+
+.orders-stat-icon {
+  position: absolute;
+  right: 1.25rem;
+  top: 1.25rem;
+  color: #6750a4;
+  opacity: 0.8;
+}
+
+.orders-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: #5c5c63;
+  background: #f0f0f2;
+}
+
+.orders-status.pending {
+  color: #7a5b16;
+  background: #fff6dc;
+}
+
+.orders-status.paid,
+.orders-status.delivered,
+.orders-status.confirmed {
+  color: #167247;
+  background: #e9f7ef;
+}
+
+.orders-status.failed,
+.orders-status.cancelled {
+  color: #a33131;
+  background: #ffebeb;
+}
+
+.orders-status.refunded,
+.orders-status.shipped,
+.orders-status.processing {
+  color: #42558a;
+  background: #eef1ff;
+}

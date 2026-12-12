@@ -1,6 +1,13 @@
 import { Injectable, signal, computed, effect } from '@angular/core';
 import { Product } from './product.service';
 
+export interface AppliedCoupon {
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minimumOrderAmount: number;
+}
+
 export interface CartItem {
   id: string; // unique combination of product.id + size + color
   product: Product;
@@ -14,8 +21,10 @@ export interface CartItem {
 })
 export class CartService {
   private readonly cartItems = signal<CartItem[]>([]);
+  private readonly couponState = signal<AppliedCoupon | null>(null);
 
   readonly items = this.cartItems.asReadonly();
+  readonly appliedCoupon = this.couponState.asReadonly();
 
   // Computations
   readonly cartCount = computed(() =>
@@ -29,7 +38,7 @@ export class CartService {
   readonly shipping = computed(() => {
     const sub = this.subtotal();
     if (sub === 0) return 0;
-    return sub >= 150.00 ? 0 : 15.00;
+    return sub >= 5000.00 ? 0 : 150.00;
   });
 
   readonly tax = computed(() => {
@@ -38,14 +47,24 @@ export class CartService {
     return sub === 0 ? 0 : Number((sub * 0.08).toFixed(2));
   });
 
+  readonly couponDiscount = computed(() => {
+    const coupon = this.couponState();
+    const subtotal = this.subtotal();
+    if (!coupon || subtotal < coupon.minimumOrderAmount) return 0;
+    const discount = coupon.discountType === 'percentage'
+      ? subtotal * coupon.discountValue / 100
+      : coupon.discountValue;
+    return Number(Math.min(subtotal, discount).toFixed(2));
+  });
+
   readonly total = computed(() =>
-    this.subtotal() + this.shipping() + this.tax()
+    this.subtotal() - this.couponDiscount() + this.shipping() + this.tax()
   );
 
   constructor() {
     // Load from localStorage
     try {
-      const saved = localStorage.getItem('velocity_cart');
+      const saved = localStorage.getItem('velocity_cart_egp');
       if (saved) {
         this.cartItems.set(JSON.parse(saved));
       }
@@ -56,7 +75,7 @@ export class CartService {
     // Effect to persist to localStorage when cartItems change
     effect(() => {
       try {
-        localStorage.setItem('velocity_cart', JSON.stringify(this.cartItems()));
+        localStorage.setItem('velocity_cart_egp', JSON.stringify(this.cartItems()));
       } catch (e) {
         console.error('Error saving cart to localStorage', e);
       }
@@ -107,5 +126,10 @@ export class CartService {
 
   clearCart() {
     this.cartItems.set([]);
+    this.couponState.set(null);
+  }
+
+  setCoupon(coupon: AppliedCoupon | null) {
+    this.couponState.set(coupon);
   }
 }

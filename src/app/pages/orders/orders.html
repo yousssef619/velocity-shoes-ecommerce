@@ -1,0 +1,112 @@
+<section class="min-h-[70vh] bg-[#f7f7f8] px-margin-mobile md:px-lg pt-28 pb-20">
+  <div class="max-w-container-max mx-auto space-y-xl">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+      <div>
+        <p class="text-xs uppercase tracking-[0.22em] font-bold text-secondary mb-sm">Velocity · Admin</p>
+        <h1 class="font-display text-4xl md:text-5xl font-extrabold text-primary">Orders &amp; Payments</h1>
+        <p class="text-on-surface-variant mt-sm">Orders and payment records loaded from SQL Server.</p>
+      </div>
+      <div class="flex gap-sm">
+        <a routerLink="/customers" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-black/10 bg-white text-primary font-semibold hover:border-secondary transition-colors">
+          <span class="material-symbols-outlined text-lg">groups</span> Customers
+        </a>
+        <button type="button" (click)="loadOrders()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary/90 transition-colors">
+          <span class="material-symbols-outlined text-lg">refresh</span> Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+      <article class="orders-stat-card">
+        <span class="material-symbols-outlined orders-stat-icon">receipt_long</span>
+        <p class="text-sm text-on-surface-variant">Total orders</p>
+        <p class="text-3xl font-extrabold text-primary">{{ orders().length }}</p>
+      </article>
+      <article class="orders-stat-card">
+        <span class="material-symbols-outlined orders-stat-icon">hourglass_top</span>
+        <p class="text-sm text-on-surface-variant">Pending payments</p>
+        <p class="text-3xl font-extrabold text-primary">{{ pendingPayments() }}</p>
+      </article>
+      <article class="orders-stat-card">
+        <span class="material-symbols-outlined orders-stat-icon">payments</span>
+        <p class="text-sm text-on-surface-variant">Paid amount in list</p>
+        <p class="text-3xl font-extrabold text-primary">{{ paidTotal() | currency: 'EGP' : 'code' : '1.0-2' }}</p>
+      </article>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-black/5 shadow-sm overflow-hidden">
+      <div class="flex flex-col md:flex-row gap-sm p-md md:p-lg border-b border-black/5">
+        <label class="relative flex-1">
+          <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+          <input type="search" (input)="updateSearch($event)" placeholder="Search order, customer, or phone" class="w-full rounded-xl border border-black/10 bg-[#fafafa] py-3 pl-12 pr-4 outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15" />
+        </label>
+        <select (change)="setPaymentFilter($event)" class="rounded-xl border border-black/10 bg-[#fafafa] px-4 py-3 outline-none focus:border-secondary" aria-label="Filter by payment status">
+          <option value="all">All payment statuses</option>
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
+        </select>
+      </div>
+
+      @if (loading()) {
+        <div class="py-20 text-center text-on-surface-variant">Loading orders…</div>
+      } @else if (error()) {
+        <div class="py-16 px-md text-center">
+          <span class="material-symbols-outlined text-4xl text-error">cloud_off</span>
+          <p class="mt-3 text-error">{{ error() }}</p>
+          <button type="button" (click)="loadOrders()" class="mt-4 font-semibold text-secondary">Try again</button>
+        </div>
+      } @else if (filteredOrders().length === 0) {
+        <div class="py-20 text-center text-on-surface-variant">No orders match this filter.</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1040px] text-left">
+            <thead class="bg-[#fafafa] text-[11px] uppercase tracking-widest text-on-surface-variant">
+              <tr>
+                <th class="px-lg py-4 font-bold">Order</th>
+                <th class="px-lg py-4 font-bold">Customer</th>
+                <th class="px-lg py-4 font-bold">Date / items</th>
+                <th class="px-lg py-4 font-bold">Total</th>
+                <th class="px-lg py-4 font-bold">Payment</th>
+                <th class="px-lg py-4 font-bold">Order status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/5">
+              @for (order of filteredOrders(); track order.id) {
+                <tr class="hover:bg-[#fcfcfc] transition-colors">
+                  <td class="px-lg py-5">
+                    <p class="font-bold text-primary">{{ order.orderReference }}</p>
+                    <p class="text-xs text-on-surface-variant">#{{ order.id }}</p>
+                  </td>
+                  <td class="px-lg py-5">
+                    <p class="font-semibold text-primary">{{ order.customerName }}</p>
+                    <p class="text-xs text-on-surface-variant mt-1">{{ order.phone || 'No phone' }} · {{ order.city }}</p>
+                  </td>
+                  <td class="px-lg py-5">
+                    <p class="text-sm text-primary">{{ order.orderDate | date: 'medium' }}</p>
+                    <p class="text-xs text-on-surface-variant mt-1">{{ order.itemCount }} item(s)</p>
+                  </td>
+                  <td class="px-lg py-5">
+                    <p class="font-bold text-primary">{{ order.totalAmount | currency: 'EGP' : 'code' : '1.2-2' }}</p>
+                    <p class="text-xs text-on-surface-variant mt-1">Includes tax &amp; shipping</p>
+                  </td>
+                  <td class="px-lg py-5">
+                    <p class="text-sm font-semibold text-primary">{{ paymentMethodLabel(order.paymentMethod) }}</p>
+                    <span class="orders-status mt-2" [ngClass]="order.paymentStatus || 'unknown'">{{ statusLabel(order.paymentStatus) }}</span>
+                  </td>
+                  <td class="px-lg py-5">
+                    <span class="orders-status" [ngClass]="order.orderStatus">{{ order.orderStatus }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="px-lg py-4 border-t border-black/5 text-xs text-on-surface-variant">
+          Showing {{ filteredOrders().length }} of {{ orders().length }} orders. Refresh to load the latest database state.
+        </div>
+      }
+    </div>
+  </div>
+</section>

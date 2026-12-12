@@ -1,0 +1,46 @@
+.customer-stat-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 5%);
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1.25rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 3%);
+}
+
+.customer-stat-card p:nth-of-type(1) {
+  margin-top: 0.75rem;
+}
+
+.customer-stat-icon {
+  position: absolute;
+  right: 1.25rem;
+  top: 1.25rem;
+  color: #6750a4;
+  opacity: 0.8;
+}
+
+.customer-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.customer-status.active {
+  color: #167247;
+  background: #e9f7ef;
+}
+
+.customer-status.inactive {
+  color: #7a5b16;
+  background: #fff6dc;
+}
+
+.customer-status.suspended {
+  color: #a33131;
+  background: #ffebeb;
+}

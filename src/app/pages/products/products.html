@@ -38,18 +38,12 @@
       <section>
         <h4 class="font-button text-[12px] uppercase tracking-widest text-on-surface-variant mb-md font-bold">Brand</h4>
         <div class="space-y-sm">
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('Velocity Core')" (change)="toggleBrand('Velocity Core')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md group-hover:text-secondary transition-colors">Velocity Core</span>
-          </label>
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('AeroStride')" (change)="toggleBrand('AeroStride')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md group-hover:text-secondary transition-colors">AeroStride</span>
-          </label>
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('Peak Form')" (change)="toggleBrand('Peak Form')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md group-hover:text-secondary transition-colors">Peak Form</span>
-          </label>
+          @for (brand of brands(); track brand) {
+            <label class="flex items-center gap-sm cursor-pointer group">
+              <input type="checkbox" [checked]="selectedBrands().includes(brand)" (change)="toggleBrand(brand)" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
+              <span class="font-body-md group-hover:text-secondary transition-colors">{{ brand }}</span>
+            </label>
+          }
         </div>
       </section>
 
@@ -79,11 +73,11 @@
       <!-- Filter Section: Price -->
       <section>
         <h4 class="font-button text-[12px] uppercase tracking-widest text-on-surface-variant mb-md font-bold">Price Range</h4>
-        <input type="range" min="50" max="500" [value]="maxPrice()" (input)="updateMaxPrice($event)" class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary"/>
+        <input type="range" min="0" max="10000" [value]="maxPrice()" (input)="updateMaxPrice($event)" class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary"/>
         <div class="flex justify-between mt-sm font-body-md text-on-surface-variant text-xs font-semibold">
-          <span>$50</span>
-          <span class="text-secondary font-bold">${{ maxPrice() }}</span>
-          <span>$500+</span>
+          <span>EGP 0</span>
+          <span class="text-secondary font-bold">EGP {{ maxPrice() }}</span>
+          <span>EGP 10,000+</span>
         </div>
       </section>
     </aside>
@@ -101,18 +95,12 @@
       <section class="space-y-sm">
         <h4 class="font-button text-sm uppercase tracking-widest font-bold">Brand</h4>
         <div class="space-y-sm">
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('Velocity Core')" (change)="toggleBrand('Velocity Core')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md">Velocity Core</span>
-          </label>
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('AeroStride')" (change)="toggleBrand('AeroStride')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md">AeroStride</span>
-          </label>
-          <label class="flex items-center gap-sm cursor-pointer group">
-            <input type="checkbox" [checked]="selectedBrands().includes('Peak Form')" (change)="toggleBrand('Peak Form')" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
-            <span class="font-body-md">Peak Form</span>
-          </label>
+          @for (brand of brands(); track brand) {
+            <label class="flex items-center gap-sm cursor-pointer group">
+              <input type="checkbox" [checked]="selectedBrands().includes(brand)" (change)="toggleBrand(brand)" class="w-5 h-5 rounded border-outline-variant text-secondary focus:ring-secondary"/>
+              <span class="font-body-md">{{ brand }}</span>
+            </label>
+          }
         </div>
       </section>
 
@@ -141,8 +129,8 @@
 
       <!-- Mobile Price Filters -->
       <section class="space-y-sm">
-        <h4 class="font-button text-sm uppercase tracking-widest font-bold">Price Range (Up to: ${{ maxPrice() }})</h4>
-        <input type="range" min="50" max="500" [value]="maxPrice()" (input)="updateMaxPrice($event)" class="w-full h-1 bg-surface-variant rounded-lg appearance-none accent-secondary"/>
+        <h4 class="font-button text-sm uppercase tracking-widest font-bold">Price Range (Up to: EGP {{ maxPrice() }})</h4>
+        <input type="range" min="0" max="10000" [value]="maxPrice()" (input)="updateMaxPrice($event)" class="w-full h-1 bg-surface-variant rounded-lg appearance-none accent-secondary"/>
       </section>
 
       <div class="flex gap-sm pt-md border-t border-outline-variant mt-auto">
@@ -198,7 +186,7 @@
                     <span class="font-button text-[12px] font-bold">{{ product.rating }}</span>
                   </div>
                 </div>
-                <p class="font-headline-md text-headline-md text-secondary font-bold">${{ product.price | number:'1.2-2' }}</p>
+                <p class="font-headline-md text-headline-md text-secondary font-bold">EGP {{ product.price | number:'1.2-2' }}</p>
               </div>
             </div>
           }

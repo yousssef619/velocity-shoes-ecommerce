@@ -172,7 +172,7 @@
             {{ product.name }}</h4>
           <p class="font-label-caps text-[10px] tracking-wider text-stone-400 font-semibold uppercase mb-xs">{{
             product.category }} / PERFORMANCE</p>
-          <span class="text-amber-800 font-display text-base font-bold">${{ product.price | number:'1.2-2' }}</span>
+          <span class="text-amber-800 font-display text-base font-bold">EGP {{ product.price | number:'1.2-2' }}</span>
         </div>
       </div>
       }
@@ -207,7 +207,7 @@
   <h2 class="font-display text-[26px] md:text-[34px] mb-xl text-stone-900 font-bold">Latest Drops</h2>
   <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter h-auto md:h-[720px]">
     <!-- Large Focus -->
-    <div [routerLink]="['/product', 'kinetic-elite-v2']"
+    <div [routerLink]="['/products']"
       class="md:col-span-2 md:row-span-2 group relative overflow-hidden rounded-3xl shadow-soft-warm cursor-pointer bg-stone-50">
       <img
         class="w-full h-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"

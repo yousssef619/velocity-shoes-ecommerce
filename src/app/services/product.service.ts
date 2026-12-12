@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 
 export interface Product {
   id: string;
@@ -13,6 +14,8 @@ export interface Product {
   colors: { name: string; hex: string }[];
   sizes: number[];
   specs: string[];
+  brand?: string;
+  stock?: number;
   isNew?: boolean;
   isBestSeller?: boolean;
   isPopular?: boolean;
@@ -22,6 +25,9 @@ export interface Product {
   providedIn: 'root',
 })
 export class ProductService {
+  private readonly http = inject(HttpClient);
+  readonly isLoaded = signal(false);
+  readonly databaseConnected = signal(false);
   private readonly products = signal<Product[]>([
     {
       id: 'kinetic-elite-v2',
@@ -256,6 +262,20 @@ export class ProductService {
       ],
     },
   ]);
+
+  constructor() {
+    this.http.get<Product[]>('/api/products').subscribe({
+      next: (products) => {
+        if (products.length) this.products.set(products);
+        this.databaseConnected.set(true);
+        this.isLoaded.set(true);
+      },
+      error: (error) => {
+        console.error('Database product API is unavailable; showing demo catalog.', error);
+        this.isLoaded.set(true);
+      },
+    });
+  }
 
   getProducts() {
     return this.products;

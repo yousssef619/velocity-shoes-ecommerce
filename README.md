@@ -1,59 +1,38 @@
-# ShoesEcommerce
+# Velocity Shoes E-commerce
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.12.
+Angular storefront backed by a local SQL Server database and Express API.
 
-## Development server
+## Features
 
-To start a local development server, run:
+- Product catalog, variants, stock, and product photos loaded from SQL Server.
+- Shopping cart with SQL-validated coupon codes.
+- Checkout writes guest customer, shipping address, order, order items, and payment records in one database transaction. Inventory is decremented when an order is placed.
+- `/customers` shows customer records and order counts.
+- `/orders` shows recent orders, totals, payment methods, and payment/order statuses.
+- Product images are included in `public/images/products/`.
 
-```bash
-ng serve
-```
+## Requirements
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Node.js and npm.
+- SQL Server with the `velocity_db` database.
+- Microsoft ODBC Driver 17 for SQL Server when using Windows Authentication.
 
-## Code scaffolding
+## Local setup
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+1. In SQL Server Management Studio, run `database/setup.sql` once, then run `database/data.sql` to load the sample data. `database/schema.sql` is the original reset script and drops the database; use `setup.sql` for a safe first setup.
+2. Copy `.env.example` to `.env` and adjust the SQL Server settings if needed. The default configuration uses Windows Authentication with the local default SQL Server instance.
+3. Run `npm install`.
+4. Run `npm run dev` from the project folder. This starts the API and Angular app; open `http://localhost:4200/`.
+5. Check `http://localhost:3000/api/health` to confirm the API can reach SQL Server.
 
-```bash
-ng generate component component-name
-```
+The API listens on `127.0.0.1:3000`. Angular proxies `/api` requests to it. Do not commit `.env`; use `.env.example` as the configuration template.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Orders and payments
 
-```bash
-ng generate --help
-```
+Checkout stores card selections as pending payment records. No card number, expiry date, or CVV is collected, and no card payment is charged. Connect a payment gateway before accepting real online card payments. Cash-on-delivery payments also remain pending until collected. Refresh `/orders` to reload the latest database values.
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Build
 
 ```bash
-ng test
+npm run build
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

@@ -24,7 +24,7 @@
         <div class="flex justify-between items-center mb-xs">
           <span class="font-label-caps text-label-caps text-secondary uppercase tracking-widest">Free Shipping Status</span>
           <span class="font-label-caps text-label-caps text-on-surface font-bold">
-            <span *ngIf="amountUntilFreeShipping() > 0">${{ amountUntilFreeShipping().toFixed(2) }} until free shipping</span>
+            <span *ngIf="amountUntilFreeShipping() > 0">EGP {{ amountUntilFreeShipping().toFixed(2) }} until free shipping</span>
             <span *ngIf="amountUntilFreeShipping() <= 0">You've unlocked free shipping!</span>
           </span>
         </div>
@@ -71,7 +71,7 @@
               <span class="w-10 text-center font-button text-button">{{ item.quantity }}</span>
               <button (click)="updateQuantity(item.id, 1, item.quantity)" class="w-8 h-8 flex items-center justify-center font-bold text-on-surface hover:bg-surface-variant transition-colors rounded-base cursor-pointer">＋</button>
             </div>
-            <p class="font-headline-md text-headline-md text-primary">${{ (item.product.price * item.quantity).toFixed(2) }}</p>
+            <p class="font-headline-md text-headline-md text-primary">EGP {{ (item.product.price * item.quantity).toFixed(2) }}</p>
           </div>
         </div>
       </div>
@@ -84,25 +84,25 @@
         <div class="space-y-md mb-lg">
           <div class="flex justify-between items-center">
             <span class="font-body-md text-on-surface-variant">Subtotal</span>
-            <span class="font-body-md text-on-surface font-semibold">${{ cartService.subtotal().toFixed(2) }}</span>
+            <span class="font-body-md text-on-surface font-semibold">EGP {{ cartService.subtotal().toFixed(2) }}</span>
           </div>
           
-          <div *ngIf="promoApplied()" class="flex justify-between items-center text-secondary">
-            <span class="font-body-md">Promo Discount ({{ promoDiscount() }}%)</span>
-            <span class="font-body-md font-semibold">-${{ discountAmount().toFixed(2) }}</span>
+          <div *ngIf="promoApplied() && discountAmount() > 0" class="flex justify-between items-center text-secondary">
+            <span class="font-body-md">Promo Discount ({{ cartService.appliedCoupon()?.code }})</span>
+            <span class="font-body-md font-semibold">-EGP {{ discountAmount().toFixed(2) }}</span>
           </div>
 
           <div class="flex justify-between items-center">
             <span class="font-body-md text-on-surface-variant">Estimated Shipping</span>
             <span class="font-body-md text-on-surface font-semibold">
-              <span *ngIf="cartService.shipping() > 0">${{ cartService.shipping().toFixed(2) }}</span>
+              <span *ngIf="cartService.shipping() > 0">EGP {{ cartService.shipping().toFixed(2) }}</span>
               <span *ngIf="cartService.shipping() === 0" class="text-secondary font-bold">FREE</span>
             </span>
           </div>
 
           <div class="flex justify-between items-center">
             <span class="font-body-md text-on-surface-variant">Tax (8%)</span>
-            <span class="font-body-md text-on-surface font-semibold">${{ cartService.tax().toFixed(2) }}</span>
+            <span class="font-body-md text-on-surface font-semibold">EGP {{ cartService.tax().toFixed(2) }}</span>
           </div>
         </div>
 
@@ -124,7 +124,7 @@
 
         <div class="flex justify-between items-center mb-xl">
           <span class="font-headline-md text-headline-md text-primary">Total</span>
-          <span class="font-headline-md text-headline-md text-secondary">${{ currentTotal().toFixed(2) }}</span>
+          <span class="font-headline-md text-headline-md text-secondary">EGP {{ currentTotal().toFixed(2) }}</span>
         </div>
 
         <a routerLink="/checkout" class="block w-full bg-secondary text-on-secondary font-button text-button text-center uppercase tracking-widest py-md rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-lg shadow-secondary/20 cursor-pointer">
@@ -157,7 +157,7 @@
         </div>
         <h4 class="font-headline-md text-body-lg text-primary mb-base group-hover:text-secondary transition-colors">{{ acc.name }}</h4>
         <div class="flex justify-between items-center">
-          <p class="font-label-caps text-label-caps text-secondary font-bold">${{ acc.price.toFixed(2) }}</p>
+          <p class="font-label-caps text-label-caps text-secondary font-bold">EGP {{ acc.price.toFixed(2) }}</p>
           <span class="material-symbols-outlined text-outline group-hover:text-secondary transition-colors text-sm">add_shopping_cart</span>
         </div>
       </div>

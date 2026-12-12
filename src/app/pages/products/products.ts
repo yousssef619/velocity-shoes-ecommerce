@@ -22,13 +22,17 @@ export class ProductsComponent {
   protected readonly selectedBrands = signal<string[]>([]);
   protected readonly selectedSize = signal<number | null>(null);
   protected readonly selectedColor = signal<string | null>(null);
-  protected readonly maxPrice = signal<number>(500);
+  protected readonly maxPrice = signal<number>(10000);
   protected readonly sortBy = signal<string>('Newest Arrivals');
 
   protected mobileFiltersOpen = false;
 
   // Available Sizes in mock
   protected readonly sizes = [40, 41, 42, 43, 44, 45, 46, 47];
+  protected readonly brands = computed(() => {
+    const databaseBrands = [...new Set(this.allProducts().map((product) => product.brand).filter((brand): brand is string => !!brand))];
+    return databaseBrands.length ? databaseBrands : ['Velocity Core', 'AeroStride', 'Peak Form'];
+  });
 
   // Available Colors
   protected readonly colors = [
@@ -52,14 +56,13 @@ export class ProductsComponent {
     const brands = this.selectedBrands();
     if (brands.length > 0) {
       result = result.filter((p) => {
+        if (p.brand) return brands.includes(p.brand);
         const text = (p.name + ' ' + p.description).toLowerCase();
-        return brands.some((b) => {
-          if (b === 'Velocity Core') return text.includes('velocity') || text.includes('kinetic');
-          if (b === 'AeroStride') return text.includes('aero') || text.includes('stealth');
-          if (b === 'Peak Form')
-            return text.includes('pure') || text.includes('trail') || text.includes('heritage');
-          return false;
-        });
+        return brands.some((brand) => brand === 'Velocity Core'
+          ? text.includes('velocity') || text.includes('kinetic')
+          : brand === 'AeroStride'
+            ? text.includes('aero') || text.includes('stealth')
+            : text.includes('pure') || text.includes('trail') || text.includes('heritage'));
       });
     }
 
@@ -172,7 +175,7 @@ export class ProductsComponent {
     this.selectedBrands.set([]);
     this.selectedSize.set(null);
     this.selectedColor.set(null);
-    this.maxPrice.set(500);
+    this.maxPrice.set(10000);
     this.sortBy.set('Newest Arrivals');
   }
 }

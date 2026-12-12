@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { ProductService, Product } from '../../services/product.service';
@@ -18,6 +18,7 @@ export class DetailsComponent {
 
   // States
   protected readonly product = signal<Product | null>(null);
+  private readonly productId = signal<string | null>(null);
 
   protected readonly activeImage = signal<string>('');
   protected readonly selectedColorName = signal<string>('');
@@ -37,17 +38,22 @@ export class DetailsComponent {
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
       if (id) {
-        const prod = this.productService.getProductById(id);
-        if (prod) {
-          this.product.set(prod);
-          this.activeImage.set(prod.images[0] || prod.image);
-          this.selectedColorName.set(prod.colors[0]?.name || '');
-          this.selectedSize.set(prod.sizes[0] || null);
-        } else {
-          // Redirect home if not found
-          this.router.navigate(['/']);
-        }
+        this.productId.set(id);
       }
+    });
+
+    effect(() => {
+      const id = this.productId();
+      if (!id) return;
+      const prod = this.productService.getProductById(id);
+      if (!prod) {
+        if (this.productService.isLoaded()) this.router.navigate(['/']);
+        return;
+      }
+      this.product.set(prod);
+      this.activeImage.set(prod.images[0] || prod.image);
+      this.selectedColorName.set(prod.colors[0]?.name || '');
+      this.selectedSize.set(prod.sizes[0] || null);
     });
   }
 
