@@ -1,0 +1,45 @@
+<main class="min-h-[70vh] flex items-center justify-center px-5 py-16">
+  <section class="w-full max-w-md rounded-3xl border border-black/10 bg-white p-8 shadow-xl">
+    <a routerLink="/" class="text-sm font-semibold text-secondary hover:underline">← Back to storefront</a>
+    <div class="mt-8">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-secondary">Velocity Shoes</p>
+      <h1 class="mt-2 text-3xl font-extrabold text-primary">Admin sign in</h1>
+      <p class="mt-2 text-sm text-on-surface-variant">Sign in to view customer records, orders, and payments.</p>
+    </div>
+
+    <form class="mt-8 space-y-5" (ngSubmit)="submit()">
+      <label class="block text-sm font-semibold text-primary">
+        Username
+        <input
+          name="username"
+          [(ngModel)]="username"
+          autocomplete="username"
+          required
+          class="mt-2 w-full rounded-xl border border-black/15 px-4 py-3 font-normal outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+        />
+      </label>
+      <label class="block text-sm font-semibold text-primary">
+        Password
+        <input
+          name="password"
+          [(ngModel)]="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          class="mt-2 w-full rounded-xl border border-black/15 px-4 py-3 font-normal outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20"
+        />
+      </label>
+
+      <p *ngIf="errorMessage()" role="alert" class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage() }}
+      </p>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="w-full rounded-xl bg-primary px-5 py-3 font-bold text-white transition hover:bg-secondary disabled:cursor-wait disabled:opacity-60"
+      >
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </section>
+</main>

@@ -17,10 +17,105 @@ const express = require('express');
 const useWindowsAuth = (process.env.DB_AUTH || 'windows').toLowerCase() === 'windows';
 const sql = useWindowsAuth ? require('mssql/msnodesqlv8') : require('mssql');
 const app = express();
-const port = Number(process.env.API_PORT || 3000);
+const isProduction = process.env.NODE_ENV === 'production';
+const port = Number(process.env.PORT || process.env.API_PORT || 3000);
+const host = process.env.API_HOST || (isProduction ? '0.0.0.0' : '127.0.0.1');
 const databaseName = process.env.DB_NAME || 'velocity_db';
+const adminUsername = process.env.ADMIN_USERNAME || '';
+const adminPassword = process.env.ADMIN_PASSWORD || '';
+const adminSessionSecret = process.env.ADMIN_SESSION_SECRET || '';
+const adminCookieName = 'velocity_admin_session';
+const adminSessionLifetimeMs = 12 * 60 * 60 * 1000;
+const adminLoginFailures = new Map();
 
-app.use(express.json());
+if (isProduction && (!adminUsername || adminPassword.length < 12 || Buffer.byteLength(adminSessionSecret) < 32)) {
+  throw new Error('Production requires ADMIN_USERNAME, an ADMIN_PASSWORD of at least 12 characters, and an ADMIN_SESSION_SECRET of at least 32 bytes.');
+}
+
+app.disable('x-powered-by');
+if (isProduction) app.set('trust proxy', 1);
+app.use(express.json({ limit: '100kb' }));
+
+function safeEqual(left, right) {
+  const leftBuffer = Buffer.from(String(left), 'utf8');
+  const rightBuffer = Buffer.from(String(right), 'utf8');
+  return leftBuffer.length === rightBuffer.length && crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function sessionToken(username) {
+  const payload = Buffer.from(JSON.stringify({ sub: username, exp: Date.now() + adminSessionLifetimeMs })).toString('base64url');
+  const signature = crypto.createHmac('sha256', adminSessionSecret).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+function hasAdminSession(req) {
+  if (!isProduction) return true;
+  const cookie = (req.headers.cookie || '').split(';').map((entry) => entry.trim())
+    .find((entry) => entry.startsWith(`${adminCookieName}=`));
+  if (!cookie) return false;
+  const token = cookie.slice(adminCookieName.length + 1);
+  const [payload, signature, extra] = token.split('.');
+  if (!payload || !signature || extra !== undefined) return false;
+  const expected = crypto.createHmac('sha256', adminSessionSecret).update(payload).digest('base64url');
+  if (!safeEqual(signature, expected)) return false;
+  try {
+    const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return session.sub === adminUsername && Number.isFinite(session.exp) && session.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function requireAdmin(req, res, next) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (hasAdminSession(req)) return next();
+  return res.status(401).json({ message: 'سجّل الدخول لعرض بيانات الإدارة.' });
+}
+
+function limitAdminLogin(req, res, next) {
+  const now = Date.now();
+  for (const [ip, attempt] of adminLoginFailures) {
+    if (attempt.resetAt <= now) adminLoginFailures.delete(ip);
+  }
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const attempt = adminLoginFailures.get(ip);
+  if (attempt?.count >= 10 && attempt.resetAt > now) {
+    res.setHeader('Retry-After', String(Math.ceil((attempt.resetAt - now) / 1000)));
+    return res.status(429).json({ message: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
+  }
+  req.adminLoginIp = ip;
+  return next();
+}
+
+app.get('/api/admin/session', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ authenticated: hasAdminSession(req) });
+});
+
+app.post('/api/admin/login', limitAdminLogin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const username = typeof req.body?.username === 'string' ? req.body.username : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!isProduction) return res.json({ authenticated: true });
+  if (!safeEqual(username, adminUsername) || !safeEqual(password, adminPassword)) {
+    const current = adminLoginFailures.get(req.adminLoginIp);
+    adminLoginFailures.set(req.adminLoginIp, current && current.resetAt > Date.now()
+      ? { count: current.count + 1, resetAt: current.resetAt }
+      : { count: 1, resetAt: Date.now() + 15 * 60 * 1000 });
+    return res.status(401).json({ message: 'اسم المستخدم أو كلمة المرور غير صحيحة.' });
+  }
+  adminLoginFailures.delete(req.adminLoginIp);
+  const token = sessionToken(adminUsername);
+  const secure = isProduction ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `${adminCookieName}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(adminSessionLifetimeMs / 1000)}${secure}`);
+  return res.json({ authenticated: true });
+});
+
+app.post('/api/admin/logout', (_req, res) => {
+  const secure = isProduction ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `${adminCookieName}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`);
+  res.status(204).end();
+});
 
 const dbConfig = {
   server: process.env.DB_SERVER || 'localhost',
@@ -75,7 +170,7 @@ app.get('/api/health', async (_req, res) => {
     await getPool();
     res.json({ status: 'ok', database: dbConfig.database });
   } catch (error) {
-    res.status(503).json({ status: 'unavailable', message: error.message });
+    res.status(503).json({ status: 'unavailable', message: isProduction ? 'Database unavailable' : error.message });
   }
 });
 
@@ -388,7 +483,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-app.get('/api/orders', async (_req, res) => {
+app.get('/api/orders', requireAdmin, async (_req, res) => {
   try {
     const pool = await getPool();
     const result = await pool.request().query(`
@@ -428,7 +523,7 @@ app.get('/api/orders', async (_req, res) => {
   }
 });
 
-app.get('/api/customers', async (_req, res) => {
+app.get('/api/customers', requireAdmin, async (_req, res) => {
   try {
     const pool = await getPool();
     const result = await pool.request().query(`
@@ -453,4 +548,15 @@ app.get('/api/customers', async (_req, res) => {
   }
 });
 
-app.listen(port, '127.0.0.1', () => console.log(`Velocity API listening on http://localhost:${port}`));
+if (isProduction) {
+  const browserBuild = path.resolve(process.cwd(), 'dist/shoes-ecommerce/browser');
+  app.use(express.static(browserBuild, { index: false, maxAge: '1h' }));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(browserBuild, 'index.html'), (error) => {
+      if (error) next(error);
+    });
+  });
+}
+
+app.listen(port, host, () => console.log(`Velocity API listening on ${host}:${port}`));
