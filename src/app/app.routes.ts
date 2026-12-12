@@ -27,8 +27,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/contact/contact').then((m) => m.ContactComponent),
   },
   {
-    path: 'admin/login',
+    path: 'login',
     loadComponent: () => import('./pages/admin-login/admin-login').then((m) => m.AdminLoginComponent),
+  },
+  {
+    path: 'admin/login',
+    redirectTo: 'login',
   },
   {
     path: 'customers',

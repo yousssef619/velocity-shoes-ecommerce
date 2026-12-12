@@ -25,6 +25,13 @@ Angular storefront backed by SQL Server and an Express API. The API serves the b
 4. Run `npm run dev` from the project folder. This starts the API and Angular app; open `http://localhost:4200/`.
 5. Check `http://localhost:3000/api/health` to confirm the API can reach SQL Server.
 
+Open `/login` to sign in. The local demo accounts shown on that page are:
+
+- Admin: `admin` / `VelocityAdmin!26`
+- User: `user` / `VelocityUser!26`
+
+Admins can open `/customers` and `/orders`. Regular users do not see those links and cannot open the admin APIs. Their checkouts still create orders in SQL Server, which appear on the admin Orders page. Replace the demo credentials and session secret before any hosted deployment.
+
 During local development, the API listens on `127.0.0.1:3000` and Angular proxies `/api` requests to it. Do not commit `.env`; use `.env.example` as the configuration template.
 
 ## Production deployment
@@ -34,7 +41,7 @@ The production server serves the Angular build and API from the same origin, so 
 1. Create an Azure SQL database and migrate the current database into it (for example, export/import a BACPAC through SQL Server Management Studio). Do not run `database/schema.sql` against a database containing data; it is a reset script. `database/data.sql` contains the sample seed records.
 2. Deploy this repository to an Azure App Service running Node.js. The app uses `npm run build` to build Angular and `npm start` to serve the web app and API.
 3. Set App Service application settings for `NODE_ENV=production`, `DB_AUTH=sql`, `DB_SERVER=<server>.database.windows.net`, `DB_PORT=1433`, `DB_NAME=velocity_db`, `DB_USER`, `DB_PASSWORD`, `DB_ENCRYPT=true`, and `DB_TRUST_SERVER_CERTIFICATE=false`.
-4. Set `ADMIN_USERNAME`, a unique `ADMIN_PASSWORD` with at least 12 characters, and `ADMIN_SESSION_SECRET` with at least 32 random bytes as App Service secrets. The `/customers` and `/orders` pages and their API endpoints require this login in production. The login page is `/admin/login`.
+4. Set distinct `ADMIN_USERNAME` and `USER_USERNAME` values, unique passwords with at least 12 characters for both roles, and `ADMIN_SESSION_SECRET` with at least 32 random bytes as App Service secrets. The `/customers` and `/orders` pages and their API endpoints require an admin login in production. The login page is `/login`.
 5. Restrict the Azure SQL firewall to the app's network where possible. The SQL credentials belong only in the App Service settings, never in this repository or in Angular code.
 
 The provider's public URL serves the storefront; checkout continues writing to that hosted database. To make manual database edits show up, edit the hosted SQL database, then refresh the relevant page. Local SQL Server and the cloud database are separate after migration unless you deliberately configure synchronization.

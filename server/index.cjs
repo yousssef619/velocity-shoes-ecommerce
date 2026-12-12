@@ -23,13 +23,16 @@ const host = process.env.API_HOST || (isProduction ? '0.0.0.0' : '127.0.0.1');
 const databaseName = process.env.DB_NAME || 'velocity_db';
 const adminUsername = process.env.ADMIN_USERNAME || '';
 const adminPassword = process.env.ADMIN_PASSWORD || '';
+const userUsername = process.env.USER_USERNAME || '';
+const userPassword = process.env.USER_PASSWORD || '';
 const adminSessionSecret = process.env.ADMIN_SESSION_SECRET || '';
 const adminCookieName = 'velocity_admin_session';
 const adminSessionLifetimeMs = 12 * 60 * 60 * 1000;
 const adminLoginFailures = new Map();
 
-if (isProduction && (!adminUsername || adminPassword.length < 12 || Buffer.byteLength(adminSessionSecret) < 32)) {
-  throw new Error('Production requires ADMIN_USERNAME, an ADMIN_PASSWORD of at least 12 characters, and an ADMIN_SESSION_SECRET of at least 32 bytes.');
+if (isProduction && (!adminUsername || adminPassword.length < 12 || !userUsername || userPassword.length < 12 ||
+    adminUsername === userUsername || Buffer.byteLength(adminSessionSecret) < 32)) {
+  throw new Error('Production requires distinct ADMIN_USERNAME and USER_USERNAME values, passwords of at least 12 characters for both roles, and an ADMIN_SESSION_SECRET of at least 32 bytes.');
 }
 
 app.disable('x-powered-by');
@@ -42,34 +45,38 @@ function safeEqual(left, right) {
   return leftBuffer.length === rightBuffer.length && crypto.timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-function sessionToken(username) {
-  const payload = Buffer.from(JSON.stringify({ sub: username, exp: Date.now() + adminSessionLifetimeMs })).toString('base64url');
+function sessionToken(username, role) {
+  const payload = Buffer.from(JSON.stringify({ sub: username, role, exp: Date.now() + adminSessionLifetimeMs })).toString('base64url');
   const signature = crypto.createHmac('sha256', adminSessionSecret).update(payload).digest('base64url');
   return `${payload}.${signature}`;
 }
 
-function hasAdminSession(req) {
-  if (!isProduction) return true;
+function readSession(req) {
   const cookie = (req.headers.cookie || '').split(';').map((entry) => entry.trim())
     .find((entry) => entry.startsWith(`${adminCookieName}=`));
-  if (!cookie) return false;
+  if (!cookie) return null;
   const token = cookie.slice(adminCookieName.length + 1);
   const [payload, signature, extra] = token.split('.');
-  if (!payload || !signature || extra !== undefined) return false;
+  if (!payload || !signature || extra !== undefined) return null;
   const expected = crypto.createHmac('sha256', adminSessionSecret).update(payload).digest('base64url');
-  if (!safeEqual(signature, expected)) return false;
+  if (!safeEqual(signature, expected)) return null;
   try {
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return session.sub === adminUsername && Number.isFinite(session.exp) && session.exp > Date.now();
+    if (session.role !== 'admin' && session.role !== 'user') return null;
+    const expectedUsername = session.role === 'admin' ? adminUsername : session.role === 'user' ? userUsername : '';
+    return session.sub === expectedUsername && Number.isFinite(session.exp) && session.exp > Date.now()
+      ? { username: session.sub, role: session.role }
+      : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 function requireAdmin(req, res, next) {
   res.setHeader('Cache-Control', 'no-store');
-  if (hasAdminSession(req)) return next();
-  return res.status(401).json({ message: 'سجّل الدخول لعرض بيانات الإدارة.' });
+  const session = readSession(req);
+  if (session?.role === 'admin') return next();
+  return res.status(session ? 403 : 401).json({ message: 'سجّل الدخول كأدمن لعرض بيانات الإدارة.' });
 }
 
 function limitAdminLogin(req, res, next) {
@@ -87,17 +94,34 @@ function limitAdminLogin(req, res, next) {
   return next();
 }
 
-app.get('/api/admin/session', (req, res) => {
+app.get('/api/auth/session', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ authenticated: hasAdminSession(req) });
+  const session = readSession(req);
+  res.json({ authenticated: Boolean(session), username: session?.username || null, role: session?.role || null });
 });
 
-app.post('/api/admin/login', limitAdminLogin, (req, res) => {
+app.get('/api/auth/demo-accounts', (_req, res) => {
+  if (isProduction) return res.status(404).end();
+  if (!adminUsername || !adminPassword || !userUsername || !userPassword) {
+    return res.status(503).json({ message: 'أضف حسابات التجربة إلى ملف .env.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    admin: { username: adminUsername, password: adminPassword },
+    user: { username: userUsername, password: userPassword },
+  });
+});
+
+app.post('/api/auth/login', limitAdminLogin, (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const username = typeof req.body?.username === 'string' ? req.body.username : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!isProduction) return res.json({ authenticated: true });
-  if (!safeEqual(username, adminUsername) || !safeEqual(password, adminPassword)) {
+  const role = adminUsername && adminPassword && safeEqual(username, adminUsername) && safeEqual(password, adminPassword)
+    ? 'admin'
+    : userUsername && userPassword && safeEqual(username, userUsername) && safeEqual(password, userPassword)
+      ? 'user'
+      : null;
+  if (!role) {
     const current = adminLoginFailures.get(req.adminLoginIp);
     adminLoginFailures.set(req.adminLoginIp, current && current.resetAt > Date.now()
       ? { count: current.count + 1, resetAt: current.resetAt }
@@ -105,13 +129,13 @@ app.post('/api/admin/login', limitAdminLogin, (req, res) => {
     return res.status(401).json({ message: 'اسم المستخدم أو كلمة المرور غير صحيحة.' });
   }
   adminLoginFailures.delete(req.adminLoginIp);
-  const token = sessionToken(adminUsername);
+  const token = sessionToken(username, role);
   const secure = isProduction ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${adminCookieName}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(adminSessionLifetimeMs / 1000)}${secure}`);
-  return res.json({ authenticated: true });
+  return res.json({ authenticated: true, username, role });
 });
 
-app.post('/api/admin/logout', (_req, res) => {
+app.post('/api/auth/logout', (_req, res) => {
   const secure = isProduction ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${adminCookieName}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`);
   res.status(204).end();

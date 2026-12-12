@@ -88,24 +88,48 @@
           </span>
         }
       </a>
-      <a
-        routerLink="/customers"
-        aria-label="Customers"
-        title="Customers"
-        class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
-      >
-        <span class="material-symbols-outlined">groups</span>
-        <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Customers</span>
-      </a>
-      <a
-        routerLink="/orders"
-        aria-label="Orders and payments"
-        title="Orders and payments"
-        class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
-      >
-        <span class="material-symbols-outlined">receipt_long</span>
-        <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Orders</span>
-      </a>
+      @if (auth.session().role === 'admin') {
+        <a
+          routerLink="/customers"
+          aria-label="Customers"
+          title="Customers"
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+        >
+          <span class="material-symbols-outlined">groups</span>
+          <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Customers</span>
+        </a>
+        <a
+          routerLink="/orders"
+          aria-label="Orders and payments"
+          title="Orders and payments"
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+        >
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Orders</span>
+        </a>
+      }
+      @if (auth.session().authenticated) {
+        <button
+          type="button"
+          (click)="logout()"
+          aria-label="Log out"
+          title="Log out"
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+        >
+          <span class="material-symbols-outlined">logout</span>
+          <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Log out</span>
+        </button>
+      } @else {
+        <a
+          routerLink="/login"
+          aria-label="Sign in"
+          title="Sign in"
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-primary hover:text-secondary hover:bg-secondary/5 transition-colors"
+        >
+          <span class="material-symbols-outlined">person</span>
+          <span class="hidden sm:inline font-button text-[10px] uppercase tracking-widest">Sign in</span>
+        </a>
+      }
       <button class="md:hidden flex items-center justify-center" (click)="toggleMobileMenu()">
         <span class="material-symbols-outlined">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
       </button>
@@ -151,6 +175,10 @@
       class="font-button text-button uppercase tracking-widest text-on-surface hover:text-secondary transition-colors py-2"
       >Contact</a
     >
+    @if (auth.session().role === 'admin') {
+      <a routerLink="/customers" (click)="closeMobileMenu()" class="font-button text-button uppercase tracking-widest text-on-surface hover:text-secondary transition-colors py-2">Customers</a>
+      <a routerLink="/orders" (click)="closeMobileMenu()" class="font-button text-button uppercase tracking-widest text-on-surface hover:text-secondary transition-colors py-2">Orders</a>
+    }
   </div>
 </header>
 
